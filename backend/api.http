@@ -1,0 +1,151 @@
+@baseUrl = http://localhost:3000
+@adminToken = REEMPLAZA_CON_TOKEN_ADMIN
+@operatorToken = REEMPLAZA_CON_TOKEN_OPERATOR
+
+### Login ADMIN — copia el token en @adminToken
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@stockflow.com",
+  "password": "Admin1234!"
+}
+
+###
+
+### Login OPERATOR — copia el token en @operatorToken
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "operator@stockflow.com",
+  "password": "Operator1234!"
+}
+
+###
+
+### Registrar nuevo usuario (siempre crea OPERATOR)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "nuevo@stockflow.com",
+  "password": "Nuevo1234!"
+}
+
+###
+
+### Listar productos con filtro por categoría
+GET {{baseUrl}}/api/products?categoryId=1
+Authorization: Bearer {{adminToken}}
+
+###
+
+### Crear producto [solo ADMIN]
+POST {{baseUrl}}/api/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Mouse Logitech MX Master 3",
+  "sku": "ELEC-MSE-001",
+  "stock": 50,
+  "minStock": 10,
+  "price": 99.99,
+  "categoryId": 1
+}
+
+###
+
+### Actualizar producto [solo ADMIN]
+PUT {{baseUrl}}/api/products/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "stock": 30,
+  "price": 849.99
+}
+
+###
+
+### Eliminar producto [solo ADMIN]
+DELETE {{baseUrl}}/api/products/7
+Authorization: Bearer {{adminToken}}
+
+###
+
+### Reporte de productos bajo stock mínimo [solo ADMIN]
+GET {{baseUrl}}/api/reports/low-stock
+Authorization: Bearer {{adminToken}}
+
+###
+
+### Crear pedido — descuenta stock transaccionalmente
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 4, "quantity": 5 }
+  ]
+}
+
+###
+
+### Obtener detalles de un pedido
+GET {{baseUrl}}/api/orders/1
+Authorization: Bearer {{operatorToken}}
+
+###
+
+### Despachar pedido (PENDING → DISPATCHED)
+PATCH {{baseUrl}}/api/orders/1/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "DISPATCHED"
+}
+
+###
+
+### Cancelar pedido (PENDING → CANCELLED) — restaura stock automáticamente
+PATCH {{baseUrl}}/api/orders/2/status
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+
+{
+  "status": "CANCELLED"
+}
+
+###
+
+### [ERROR 403] Operador intenta crear producto — bloqueado por roleGuard
+POST {{baseUrl}}/api/products
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+
+{
+  "name": "Producto no autorizado",
+  "sku": "TEST-999",
+  "stock": 5,
+  "minStock": 1,
+  "price": 9.99,
+  "categoryId": 1
+}
+
+###
+
+### [ERROR 422] Pedido con stock insuficiente — rollback total de la transacción
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": 3, "quantity": 999 }
+  ]
+}
